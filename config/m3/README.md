@@ -72,6 +72,5 @@ If no `TCDN-m3-*` header is set, `m3_apply_pipeline` does nothing and the manife
 * M3 requests the original manifest through the same URL the user requested, without the cookies or headers of the user. The manifest must be reachable that way.
 * The modified manifest is cached under the URL of the request. If you apply different operations to the same URL depending on the user (country, device...), remember that the [cache key](../../getting-started/faq/glossary/cache-key.md) must reflect it.
 * If the manifest cannot be parsed, or an operation receives an invalid value, a `400` error is returned instead of the manifest.
-* The values of the headers travel in a URL, so avoid spaces and the characters `&`, `#`, `+` and `%` in them.
 
 Obviously, these are just small examples of very specific use cases. If you have any questions regarding how to integrate this functionality into your own domain, please don't hesitate to contact us at the email address [help+cdn@transparentedge.eu](mailto:help+cdn@transparentedge.eu).
