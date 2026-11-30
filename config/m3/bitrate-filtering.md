@@ -25,10 +25,6 @@ sub vcl_backend_fetch {
 The result depends on the format of the manifest:
 
 * **HLS**: the variants and I-frame playlists of the master playlist whose `BANDWIDTH` is outside the range are removed. Media playlists are not modified.
-* **DASH**: every `Representation` whose `bandwidth` is outside the range is removed. An `AdaptationSet` left without representations is removed as well.
-
-{% hint style="warning" %}
-In DASH the range applies to **all** the representations, including audio and subtitles, which usually have a much lower bitrate than video. A minimum above the bitrate of your audio tracks would leave the stream without audio, so in DASH we recommend using `0` as the minimum.
-{% endhint %}
+* **DASH**: every video `Representation` whose `bandwidth` is outside the range is removed. An `AdaptationSet` left without representations is removed as well. Audio and subtitle tracks are never modified.
 
 Make sure that at least one quality is inside the range: otherwise the resulting manifest will have no qualities and the stream will not play.

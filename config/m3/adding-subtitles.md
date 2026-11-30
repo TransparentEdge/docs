@@ -29,8 +29,10 @@ The result depends on the format of the manifest:
 * **HLS**: a new `EXT-X-MEDIA` entry of type `SUBTITLES` is added and linked to every quality of the master playlist. If the manifest already has a subtitle group, the new track joins it.
 * **DASH**: a new `AdaptationSet` of type `text/vtt` is added to every `Period`.
 
-{% hint style="warning" %}
-In HLS, add the subtitles to the **master playlist** (the one that lists the qualities), not to the media playlists that list the segments.
+In HLS, subtitles belong to the master playlist (the one that lists the qualities). If the manifest is a media playlist (the one that lists the segments), M3 returns instead a master playlist with the subtitles and a single quality, which points to the same URL with the `m3-variant=1` parameter added. When the player requests that URL, it receives the original media playlist.
+
+{% hint style="info" %}
+If your stream has a master playlist, add the subtitles to it and not to its media playlists.
 {% endhint %}
 
 If you need several subtitle tracks, or a track name different from the language code, use a [custom pipeline](custom-pipeline.md#several-subtitle-tracks).
