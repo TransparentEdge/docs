@@ -247,6 +247,22 @@ sub vcl_recv {
 }
 ```
 
+### **Apply M3 Pipeline**
+
+* **Command**: `call m3_apply_pipeline;`
+* **Description**: Modifies an HLS or DASH manifest with [M3](../m3/README.md), applying the operations described by the `TCDN-m3-*` headers. If none of them is set, it does nothing. This command must be called from `vcl_backend_fetch`.
+* **Example**:
+
+```perl
+sub vcl_backend_fetch {
+    if (bereq.http.host == "www.example.com" && bereq.url ~ "\.(m3u8|mpd)(\?|$)") {
+        # Keep only the qualities up to 5 Mbps.
+        set bereq.http.TCDN-m3-bitrateRange = "0,5000000";
+        call m3_apply_pipeline;
+    }
+}
+```
+
 ### **Set Dynamic Backend**
 
 * **Command**: `call set_dynamic_backend;`
