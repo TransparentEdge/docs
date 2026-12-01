@@ -144,6 +144,7 @@
   * [Get job information](config/transcoding/get-job-information.md)
   * [Dashboard usage](config/transcoding/dashboard-usage.md)
 * [TransparentCDN OpenAPI](https://api.transparentcdn.com/docs)
+* [Edge Auth](config/edge-auth.md)
 
 ## Security
 
