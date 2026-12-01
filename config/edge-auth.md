@@ -60,3 +60,68 @@ At the bottom you can choose how many rows per page to show, and you'll see the 
 4. Click Create ACL. Discard closes the form without saving anything.
 
 {% hint style="info" %} Changes reach the edge in about a minute, also for the people who are already signed in. {% endhint %}
+
+**Who may sign in**
+
+In Entries you list the people who are allowed in. You can add:
+
+* An email address, such as `ana@example.com.`
+* A whole domain, writing it with an at sign, such as `@example.com:` everyone with an address at that domain can get in.
+
+Paste one or many, separated by line breaks, commas or spaces, and click **Add to list** (or press Enter). The list shows how many entries there are, for example Entries (2).
+
+{% hint style="warning" %} With no entries, the area is closed to everyone. Add your own email address or domain before you turn the ACL on, or you won't be able to get in either. {% endhint %}
+
+#### Turning it on in your VCL
+
+When you open an ACL, the Turn it on in your VCL card gives you the snippet you need. Click Copy, paste it into your VCL configuration and deploy it. Change `^/admin/` to the path you want to protect:
+
+
+```
+if (req.url ~ "^/admin/") {
+    set req.http.TCDN-Auth-ACL = "c123_staging";
+    call protect_with_login;
+}
+```
+
+
+The snippet already includes the name of your ACL. From then on, requests for that path go through the login.
+
+#### Following the activity
+#### 
+Click Activity and events (in the list) or open an ACL to see what's happening with its sign-ins. The page has two tabs.
+
+**Activity**
+
+A summary of the sign-ins of the last 24 hours, seven days or 30 days. Choose the period at the top right. The figures refresh at most every 30 seconds.
+
+
+| Card | What it counts |
+| --- | --- |
+| **Approved** | Sign-ins that were allowed in. |
+| **Denied** | Sign-ins that were refused. |
+| **Failed** | Sign-ins that couldn't be completed. |
+| **Unique users** | Different people who signed in. |
+
+
+Below, **Sign-ins** over time shows how they evolve and By identity provider shows which accounts people use. Until someone visits the protected area, both say No sign-ins yet: activity shows up once your VCL protects an area and someone visits it.
+
+**Events**
+
+The detail of every step of every sign-in, newest first. The table shows **Time, Outcome, Who, Where, Event and IP.** Use the filters at the top right to narrow it down:
+
+* **All:** the main events, without the intermediate steps.
+* **Approved, Denied and Failed:** only that outcome.
+* **Info:** the intermediate steps.
+
+Use Newer and Older to move through the list, and choose how many rows per page you want.
+
+#### Changing an ACL
+
+Click Edit, in the list or inside the ACL, to change its hosts, identity providers, lifetimes and entries. In the Entries list you can search with Filter and remove everyone at once with Remove all.
+
+{% hint style="info" %} To stop the login for a while without losing the settings, switch Active off. Remember that, while it's off, nobody gets in. {% endhint %}
+
+#### Deleting an ACL
+
+Click Delete to remove an ACL. Remember to also remove the snippet from your VCL.
