@@ -244,13 +244,14 @@ sub vcl_recv {
     if (req.http.host == "www.example.com") {
         set req.http.TCDN-WAF-Set-RateLimit-Key = req.http.True-Client-IP;
         set req.http.TCDN-WAF-Set-RateLimit-Options = "20:1s:30s:captcha";
+        # set req.http.TCDN-WAF-Set-RateLimit-Options = "20:1s:30s:pow_captcha";
         # set req.http.TCDN-WAF-Set-RateLimit-Options = "20:1s:30s:js_challenge";
         call rate_limit;
     }
 }
 ```
 
-In this other example, a rate limit is enabled for the UAM so that it only applies to IPs that exceed the Rate Limit. Here, UAM will be activated for 30 seconds for the site if it receives more than 200 requests in 1 second.
+In this other example, a rate limit is enabled for the UAM so that it only applies to IPs that exceed the Rate Limit. Here, UAM will be activated for 30 seconds for each IP that makes more than 20 requests in 1 second.
 
 ```
 if (req.http.host == "www.example.com") {

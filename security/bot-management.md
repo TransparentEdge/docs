@@ -102,8 +102,8 @@ Once the thresholds and flags have been configured, clicking Save configuration 
 The available actions are:
 
 * **block:** Returns a `403 Forbidden` response immediately.
-* **captcha:** Shows a CAPTCHA challenge on the same page. On success, a signed cookie is set and the page reloads, the user continues normally.
-* **pow\_captcha:** Same as `captcha`, but the browser first solves a JavaScript challenge and only then the CAPTCHA is shown.
+* **captcha:** Shows a CAPTCHA challenge on the same page. On success, the page reloads and the user continues normally.
+* **pow\_captcha:** Same as `captcha`, with an automatic JavaScript challenge before the CAPTCHA.
 * **jschallenge:** Presents a JavaScript-based challenge instead of a CAPTCHA.
 * **bypass:** Checks the IP against thresholds but takes no action. The result is available for use in downstream VCL logic (see [Advanced Configuration](bot-management.md#advanced-configuration)).
 
@@ -144,7 +144,7 @@ How it works:
 * BotM runs **at the point of the call**. If the IP exceeds the thresholds, the action is applied right there: `block`, `captcha`, `pow_captcha` and `jschallenge` end the request (unless the visitor already solved the challenge), `bypass` lets it continue.
 * It can be called from `vcl_recv`, `vcl_miss` and `vcl_pass`.
 * Each call uses the `TCDN-BM-Action` header and removes it, so you can call it several times in the same request with different actions or thresholds. The first call that blocks or shows a challenge ends the request.
-* BotM does not run on `OPTIONS` requests, ESI subrequests and restarted requests, and never acts on allow-listed IPs (see [Global Whitelists](global-whitelists.md)). The exception is allow-listed AI crawlers when the AI crawler flags (`T`, `S`, `U`) are configured: the action applies to them, and they are no longer treated as allow-listed for the rest of the request.
+* BotM does not run on ESI subrequests and restarted requests, and never acts on allow-listed IPs (see [Global Whitelists](global-whitelists.md)). The exception is allow-listed AI crawlers when the AI crawler flags (`T`, `S`, `U`) are configured: the action applies to them, and they are no longer treated as allow-listed for the rest of the request.
 * `TCDN-BM-Action` and `tcdn-bm-deny-reason` headers sent by clients are removed before your VCL runs.
 
 `ACTION` is one of `block`, `captcha`, `pow_captcha`, `jschallenge` or `bypass` (lowercase). Any other value runs as `bypass`: no action is taken.

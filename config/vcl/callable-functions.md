@@ -152,7 +152,7 @@ sub vcl_recv {
         # If no one is specified, 'True-Client-IP' applies as default.
         set req.http.TCDN-WAF-Set-RateLimit-Key = req.http.True-Client-IP;
         # 'TCDN-WAF-Set-RateLimit-Options' header is mandatory.
-        # Syntax: <limit>:<period>[:<block>][:captcha|:js_challenge]
+        # Syntax: <limit>:<period>[:<block>][:captcha|:pow_captcha|:js_challenge]
         set req.http.TCDN-WAF-Set-RateLimit-Options = "10:60s:300s";
         call rate_limit;
     }
@@ -204,14 +204,30 @@ sub vcl_recv {
 ### **Show Captcha**
 
 * **Command:** `call show_captcha;`
-* **Description:** This command triggers the display of a CAPTCHA to verify that incoming traffic is from human users. The CAPTCHA is only shown on `GET` requests; other methods receive a `403` until the CAPTCHA is solved.
+* **Description:** This command triggers the display of a CAPTCHA to verify that incoming traffic is from human users. The CAPTCHA is only shown on `GET` requests; other methods receive a `403` if the CAPTCHA has not been solved before. See [CAPTCHA](../../security/waf/captcha.md) for more details.
 * **Example:**
 
 ```perl
 sub vcl_recv {
     if (req.http.host == "www.example.com" && req.http.geo_country_code != "ES") {
         # Display a CAPTCHA for requests originating outside of Spain.
+        # Optional: time until the CAPTCHA is shown again.
+        var.set_duration("tcdn:captcha-ttl", 1h);
         call show_captcha;
+    }
+}
+```
+
+### **Show PoW Captcha**
+
+* **Command:** `call show_pow_captcha;`
+* **Description:** Same as `show_captcha`, with an automatic JavaScript challenge before the CAPTCHA. It accepts the `tcdn:captcha-ttl` variable and the [difficulty](#show-jschallenge) of the JavaScript challenge.
+* **Example:**
+
+```perl
+sub vcl_recv {
+    if (req.http.host == "www.example.com" && req.url ~ "^/login") {
+        call show_pow_captcha;
     }
 }
 ```
@@ -230,6 +246,26 @@ sub vcl_recv {
     }
 }
 ```
+
+Two optional variables, set before the call, adjust the challenge:
+
+* `tcdn:pow-difficulty`: difficulty of the challenge, from `1` to `8`. From `6` upwards, solving the challenge can be time-consuming on low-end devices.
+* `tcdn:pow-bucket-seconds`: minimum time, in seconds, before the challenge is shown again to a visitor who has passed it.
+
+```perl
+sub vcl_recv {
+    if (req.http.host == "www.example.com" && req.url ~ "^/search") {
+        # Custom difficulty, and at least 1 hour until the challenge is shown again.
+        var.set_int("tcdn:pow-difficulty", 6);
+        var.set_int("tcdn:pow-bucket-seconds", 3600);
+        call show_jschallenge;
+    }
+}
+```
+
+Requests that have not passed the challenge receive a `403`. Clients that are not browsers, such as mobile apps or API integrations, cannot solve it, so exclude their URLs from the condition. The challenge is not shown to allow-listed IPs.
+
+These variables do not apply to `under_attack`.
 
 ### **Protect with BotM**
 

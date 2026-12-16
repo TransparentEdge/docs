@@ -4,23 +4,51 @@ This function allows us to block requests made to our website by bots, ensuring 
 
 With this purpose in mind, CAPTCHAs (Completely Automated Public Turing test to tell Computers and Humans Apart) consist of small automated tests or challenges that can differentiate between human users and automated programs (bots). Specifically, the implementation of this function is based on the [reCAPTCHA](https://www.google.com/recaptcha/about/) solution offered by Google.
 
-This function is invoked through our `TCDN-Command` header; therefore, we need to include the value `show-captcha.` The syntax of the function is as follows: `show-captcha[:`_`<ttl>`_`]`.
-
-Internally, when a user successfully completes the CAPTCHA challenge, the cookies `TEDGECP` and `TEDGECPS` (the same value, for cross-site iframes) are assigned to their browser. They are signed for the user's IP address and User-Agent, and prevent them from being repeatedly asked to pass the CAPTCHA challenge; if the IP address or the browser changes, the CAPTCHA is shown again. By default they have a time to live `(ttl)` of one hour. Once this time has elapsed, the user will need to complete a new CAPTCHA challenge. The optional parameter _`<ttl>`_ (up to 7 days) allows us to control the lifetime of these cookies.
-
-For example, if we wanted to limit the presence of bots on our domain `mi-dominio.es` without excessively inconveniencing legitimate users, we could implement a CAPTCHA with an 8-hour TTL. In this case, we would deploy a [VCL](../../config/vcl/) [configuration](https://app.gitbook.com/s/dLlfX5hLpgfTCKcNCR8i/config) similar to the following from the [dashboard:](../../getting-started/dashboard/)
+To show the CAPTCHA, call the `show_captcha` function from `vcl_recv`:
 
 ```c
-# show-captcha
+# CAPTCHA for requests from outside Spain
 sub vcl_recv {
-    if (req.http.host == "www.mi-dominio.es") {
-        set req.http.TCDN-Command = "show-captcha:28800s";
+    if (req.http.host == "www.mi-dominio.es" && req.http.geo_country_code != "ES") {
+        call show_captcha;
     }
 }
 ```
 
-In this way, if the user successfully completes the CAPTCHA challenge, they will be assigned the `TEDGECP` cookies and can continue browsing normally for the next eight hours, after which they will be presented with the CAPTCHA again. Alternatively, if the user is unable to solve the challenge, the CAPTCHA page (403 status code) remains and asks them to try again.
+Visitors receive a page with the CAPTCHA and a `403` status code. When they solve it, the page reloads and they can continue browsing. If they fail, the page remains and asks them to try again.
 
-The CAPTCHA is only shown on `GET` requests. Requests with other methods (`POST`, `HEAD`, ...) receive a `403` until the user has solved the CAPTCHA.
+## CAPTCHA duration
+
+Once a visitor solves the CAPTCHA, it is not shown to them again for a period of time. To change that period, set the `tcdn:captcha-ttl` variable before the call. For example, to show the CAPTCHA again after 8 hours:
+
+```c
+# CAPTCHA valid for 8 hours
+sub vcl_recv {
+    if (req.http.host == "www.mi-dominio.es") {
+        var.set_duration("tcdn:captcha-ttl", 8h);
+        call show_captcha;
+    }
+}
+```
+
+## JavaScript challenge before the CAPTCHA
+
+The `show_pow_captcha` function adds an automatic JavaScript challenge before the CAPTCHA, for pages that need more protection. Visitors only have to solve the CAPTCHA. It accepts the same `tcdn:captcha-ttl` variable:
+
+```c
+# JavaScript challenge and CAPTCHA on the login page
+sub vcl_recv {
+    if (req.http.host == "www.mi-dominio.es" && req.url ~ "^/login") {
+        var.set_duration("tcdn:captcha-ttl", 1h);
+        call show_pow_captcha;
+    }
+}
+```
+
+## Considerations
+
+* The CAPTCHA is only shown on `GET` requests. Requests with other methods, such as `POST`, are rejected with a `403` if the visitor has not solved the CAPTCHA before. Show it on the page that contains the form, not only on the URL that receives it.
+* Clients that are not browsers, such as mobile apps or API integrations, cannot solve the CAPTCHA. Exclude their URLs from the condition.
+* The CAPTCHA is not shown to allow-listed IPs.
 
 Of course, this is just a small example of a very specific use case. If you have any questions about how to integrate this functionality into your own domain, please don't hesitate to contact us at [soporte@transparentcdn.com](mailto:soporte@transparentcdn.com).
