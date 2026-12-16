@@ -185,8 +185,9 @@ To enable Bot mitigation:
 ```
 sub vcl_recv {
     if (req.http.host == "www.mydomain.com") {
-        # bypass, block, or challenge
+        # block, captcha, pow_captcha, jschallenge or bypass
         set req.http.TCDN-BM-Action = "bypass";
+        call protect_with_botm;
     }
 }
 ```

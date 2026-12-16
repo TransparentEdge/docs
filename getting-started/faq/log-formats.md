@@ -32,8 +32,8 @@ This service is not enabled by default. If you’d like to enable it, follow the
 * **Field 16**: Referer.
 * **Field 17**: Real protocol (because we undo the HTTPS in a layer prior to the cache layer, this field is necessary to identify if the original request was made via HTTP o HTTPS).
 * **Field 18**: Country code.
-* **Field 19**: Multi-purpose field. If [BotM](/broken/pages/dpaGKfMRzqXBX2aaE7Jf) is active and performs any action, it's shown here.
-* **Field 20**: [Origin Error.](/broken/pages/JBJaLuQdzaRcBHdxTo51)
+* **Field 19**: Reserved. Always `OK`.
+* **Field 20**: Result of the request and request ID, separated by a colon. It shows origin errors and the actions performed by the CDN. For example, when [BotM](../../security/bot-management.md) blocks a request, the value is `TCDN-RPE-403-Blocked-by-BotM:<request ID>`.
 * **Field 21**: Remaining TTL of the object.
 
 ## Format of WAF logs
@@ -56,3 +56,7 @@ This service is not enabled by default. If you’d like to enable it, follow the
 * **Field 12**: Layer that served the request (in this case WAF).
 * **Field 13**: Response time of the request.
 * **Field 14**: Client ID.
+
+## Format of Bot Management logs
+
+Bot Management logs are JSON objects, available through [streaming logs](../../guides/streaming-logs.md). See [BotM Log Format](../../guides/streaming-logs.md#botm-log-format) for the description of each field.

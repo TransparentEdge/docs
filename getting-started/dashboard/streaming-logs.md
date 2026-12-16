@@ -88,4 +88,4 @@ You can use any Kafka client. The ZIP includes templates for three common option
 | Delivery and Midtier (L2) | Text lines in Apache style, with additional fields from the CDN.                                                                           |
 | Backend                   | Text lines with timing and backend fields.                                                                                                 |
 | WAF                       | JSON. Each attack found in a request is sent as a separate log entry, and each one includes a `ruleId` that you can use to set exceptions. |
-| Bot Management            | JSON, with fields such as `country`, `crawler`, `whitelisted`, `status`, `reason` and `action` (block, captcha, jschallenge or bypass).    |
+| Bot Management            | JSON, with fields such as `status`, `reason`, `action`, `score` and `flags`. See [BotM Log Format](../../guides/streaming-logs.md#botm-log-format). |

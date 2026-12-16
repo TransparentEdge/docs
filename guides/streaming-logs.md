@@ -720,50 +720,86 @@ For example, if your company has the `<ID>` (client identifier) 83, you should s
 
 ### BotM Log Format
 
-The format of the BotMitigation service is a standard JSON object.
+Each log entry is a standard JSON object. There is one entry per request assessed by [Bot Management](../security/bot-management.md).
 
-This JSON contains all the relevant data about request: host, url, user-agent ... , the specific data about the IP address reputation: assess-ip, country, ip-from ( unknown or the identified BOT), crawler (unknown or the identified Crawler), whitelisted (true only if a whitelisted IP) and the data about the response: status code, reason (risk, abuse, allowlist ...), action (block, captcha, jschallenge, bypass).
+**Request**
 
-Here are two examples of the content of the botm logs:
+* `timestamp`: date and time of the request, in milliseconds since the Unix epoch.
+* `client-id`: client identifier.
+* `host`: requested host.
+* `url`: requested URL, without the host.
+* `user-agent`: `User-Agent` header.
+* `country`: country code of the IP address.
+* `tefp1`: TLS fingerprint of the client.
 
-```c
+**IP address and client**
+
+* `assess-ip`: assessed IP address.
+* `score`: risk score of the IP address. `0` if there is no data about it.
+* `flags`: codes of the flags found, for example `dA`. Empty if there are none. It includes all the flags of the IP address, also those not selected in your configuration; request flags (`C`, `T`, `S`, `U`) only appear if they are selected. See the [list of flags](../security/bot-management.md#flags).
+* `ip-from`: known owner or network of the IP address (`googlebot`, `openai`, `apple-relay`...), or `unknown`.
+* `crawler`: identified crawler (`googlebot`, `openai-training-bot`, `claude-search-bot`...), or `unknown`.
+* `whitelisted`: `true` if the request is allow-listed, empty otherwise.
+
+**Assessment**
+
+* `status`: result of the assessment, `200` (positive) or `403` (negative). It is not the status code of the response: a negative assessment is also logged as `403` with the `bypass` action, or when the visitor had already solved the JavaScript challenge.
+* `reason`: reason for the result, see below.
+* `action`: configured action: `block`, `captcha`, `pow_captcha`, `jschallenge` or `bypass`. `invalid` if the value of the `TCDN-BM-Action` header is not valid. On requests other than `GET`, `captcha` and `pow_captcha` are logged as `block`.
+* `cache`: `hit` if the data of the IP address was in the local cache of the edge server, `miss` otherwise.
+* `r-time`: time spent on the assessment, in seconds.
+
+Values of `reason`:
+
+* `ok`: the thresholds were not exceeded.
+* `cdn-allow-list`: the request is allow-listed.
+* `risk`: the score reached the Score threshold.
+* `datacenter`, `vpn`, `proxy`, `tor`, `abuse`, `automated-navigation`, `scraper`, `ai-scraper`, `botnet`: the score reached the Flag Score threshold and the IP address has that flag.
+* `user-agent-spoofing`, `chromium-hdrs-absent`, `ch-ua-edge-mismatch`, `ch-ua-brand-mismatch`, `ch-ua-malformed`, `sec-fetch-site-absent`: client impersonation (flag `C`).
+* `ai-training-crawler`, `ai-search-crawler`, `ai-user-fetcher`: AI crawlers (flags `T`, `S` and `U`).
+
+Here are two examples of the content of the BotM logs:
+
+```json
 {
-    "timestamp": "2025-05-25T15:27:34+00:00",
-    "edge": "edgeserver-0",
+    "timestamp": "1797423832920",
     "status": 200,
-    "reason": "ACL: global CDN allowlist",
-    "errors": "",
-    "cache": "MISS",
-    "assess-ip": "1.2.3.4",
+    "reason": "cdn-allow-list",
+    "cache": "hit",
+    "assess-ip": "192.0.2.10",
     "action": "captcha",
     "country": "US",
-    "r-time": 0.000,
+    "r-time": 0.000010,
     "client-id": "83",
-    "host": "www.ejemplo.com",
-    "url": "/.well-known/traffic-advice",
+    "host": "www.example.com",
+    "url": "/robots.txt",
+    "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "whitelisted": "true",
-    "ip-from": "googlebot",
     "crawler": "googlebot",
-    "user-agent": "Chrome Privacy Preserving Prefetch Proxy"
+    "ip-from": "googlebot",
+    "tefp1": "0123456789abcdef0123456789abcdef",
+    "score": 0,
+    "flags": ""
 }
 
 {
-    "timestamp": "2025-05-25T15:41:10+00:00",
-    "edge": "edgeserver-0",
+    "timestamp": "1797423835127",
     "status": 403,
-    "reason": "abuse",
-    "errors": "",
-    "cache": "HIT",
-    "assess-ip": "5.6.7.8",
+    "reason": "automated-navigation",
+    "cache": "miss",
+    "assess-ip": "198.51.100.20",
     "action": "jschallenge",
     "country": "ES",
-    "r-time": 0.000,
+    "r-time": 0.000412,
     "client-id": "83",
-    "host": "www.ejemplo.com",
-    "url": "/ejemplo/1003743918584_0.html",
+    "host": "www.example.com",
+    "url": "/products/1003.html",
+    "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
     "whitelisted": "",
-    "ip-from": "unknown",
     "crawler": "unknown",
-    "user-agent": "Mozilla/5.0 (Linux; Android 11; MP05 Build/RP1A.201005.001; wv)"
+    "ip-from": "unknown",
+    "tefp1": "fedcba9876543210fedcba9876543210",
+    "score": 85,
+    "flags": "dA"
 }
 ```
