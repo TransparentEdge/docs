@@ -1,17 +1,21 @@
 # WAF
 
-{% content-ref url="/broken/pages/-M8y_rOt-b859N_IB5Zc" %}
-[Broken link](/broken/pages/-M8y_rOt-b859N_IB5Zc)
+{% content-ref url="configuration.md" %}
+[configuration.md](configuration.md)
 {% endcontent-ref %}
 
-{% content-ref url="/broken/pages/-M9bthOW6MuV1jVJE1r2" %}
-[Broken link](/broken/pages/-M9bthOW6MuV1jVJE1r2)
+{% content-ref url="captcha.md" %}
+[captcha.md](captcha.md)
 {% endcontent-ref %}
 
-{% content-ref url="/broken/pages/-M8y_j2g1INdhuigpt7X" %}
-[Broken link](/broken/pages/-M8y_j2g1INdhuigpt7X)
+{% content-ref url="token.md" %}
+[token.md](token.md)
 {% endcontent-ref %}
 
-{% content-ref url="/broken/pages/-M8y_hMPKQw0CGAAhXA0" %}
-[Broken link](/broken/pages/-M8y_hMPKQw0CGAAhXA0)
+{% content-ref url="waf-false-positive-reporting.md" %}
+[waf-false-positive-reporting.md](waf-false-positive-reporting.md)
+{% endcontent-ref %}
+
+{% content-ref url="rate_limit.md" %}
+[rate_limit.md](rate_limit.md)
 {% endcontent-ref %}

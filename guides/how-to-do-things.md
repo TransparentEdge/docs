@@ -119,10 +119,10 @@ sub vcl_backend_response {
 Example of WAF in Detection mode
 
 ```
-sub vcl_recv {
-    if (req.http.host == "www.my-domain.com") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        set req.http.TCDN-WAF-Set-SecRuleEngine = "#DetectionOnly";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.my-domain.com") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        set bereq.http.TCDN-WAF-Set-SecRuleEngine = "#DetectionOnly";
     }
 }
 ```
@@ -132,14 +132,14 @@ sub vcl_recv {
 Example of WAF with exceptions
 
 ```
-sub vcl_recv {
-    if (req.http.host == "www.my-domain.com") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        if (req.url ~ "^/path/without/waf/") {
-            set req.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.my-domain.com") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/without/waf/") {
+            set bereq.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
         }
-        if (req.url ~ "^/path/with/exceptions/") {
-            set req.http.TCDN-WAF-Allow-Rule-Exceptions = "ruleID_1 ruleID_2 ruleID_3 ... ruleID_n";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/with/exceptions/") {
+            set bereq.http.TCDN-WAF-Allow-Rule-Exceptions = "ruleID_1 ruleID_2 ruleID_3 ... ruleID_n";
         }
     }
 }
@@ -150,11 +150,11 @@ sub vcl_recv {
 Exclude paths from WAF analysis
 
 ```
-sub vcl_recv {
-    if (req.http.host == "www.my-domain.com") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        if (req.url ~ "^/path/without/waf/") {
-            set req.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.my-domain.com") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/without/waf/") {
+            set bereq.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
         }
     }
 }

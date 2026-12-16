@@ -8,12 +8,19 @@ For example, if you wanted to activate the WAF on your domain `mi-dominio.es`, y
 
 ```c
 # WAF avanzado
-sub vcl_recv {
-    if (req.http.host == "www.mi-dominio.es") {
-        set req.http.TCDN-WAF-Enabled = "true";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
     }
 }
 ```
+
+The WAF inspects the requests that are sent to your origin; content served from the cache does not go through it. That is why the WAF is configured in `vcl_backend_fetch`, where request data is read and set with `bereq` instead of `req`.
+
+{% hint style="info" %}
+* The examples use `TCDN-Original-Request-Host` and `TCDN-Original-Request-URL`, which contain the host and the URL (including the query string) as requested by the client. Unlike `bereq.http.host` and `bereq.url`, they keep their value if your configuration changes the host or the URL before sending the request to the origin.
+* Existing configurations that set these headers in `vcl_recv` are still valid.
+{% endhint %}
 
 ## Conditional deactivation
 
@@ -23,11 +30,11 @@ For example, if you want to activate the WAF for your domain `mi-dominio.es` but
 
 ```c
 # WAF avanzado
-sub vcl_recv {
-    if (req.http.host == "www.mi-dominio.es") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        if (req.url ~ "^/path/sin/waf/") {
-            unset req.http.TCDN-WAF-Enabled;
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/sin/waf/") {
+            unset bereq.http.TCDN-WAF-Enabled;
         }
     }
 }
@@ -46,11 +53,11 @@ Thus, going back to the previous example, we just need to deploy a [VCL](../../c
 
 ```javascript
  # WAF avanzado
-sub vcl_recv {
-    if (req.http.host == "www.mi-dominio.es") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        if (req.url ~ "^/path/sin/waf/") {
-            set req.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/sin/waf/") {
+            set bereq.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
         }
     }
 }
@@ -64,17 +71,83 @@ Continuing with the previous example, if you observe that requests to URLs under
 
 ```c
 # WAF avanzado
-sub vcl_recv {
-    if (req.http.host == "www.mi-dominio.es") {
-        set req.http.TCDN-WAF-Enabled = "true";
-        if (req.url ~ "^/path/sin/waf/") {
-            set req.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/sin/waf/") {
+            set bereq.http.TCDN-WAF-Set-SecRuleEngine = "#Off";
         }
-        if (req.url ~ "^/path/completamente/seguro/") {
-            set req.http.TCDN-WAF-Allow-Rule-Exceptions = "ruleID_1 ruleID_2 ruleID_3 ... ruleID_n";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/path/completamente/seguro/") {
+            set bereq.http.TCDN-WAF-Allow-Rule-Exceptions = "ruleID_1 ruleID_2 ruleID_3 ... ruleID_n";
         }
     }
 }
 ```
+
+## Paranoia level
+
+The WAF rules are grouped into four paranoia levels. Higher levels add stricter rules: they detect more attacks, but also cause more false positives. Two headers control which levels are applied, with values from `#1` to `#4`:
+
+* `TCDN-WAF-Set-ParanoiaLevel:` Rules up to this level can block requests. By default, `#1`.
+* `TCDN-WAF-Set-DetectionParanoiaLevel:` Rules up to this level are evaluated and logged. Those above the blocking level never block. It only takes effect if `TCDN-WAF-Set-ParanoiaLevel` is also set; otherwise, the detection level is `#2`. If only `TCDN-WAF-Set-ParanoiaLevel` is set, the detection level is the same as the blocking level.
+
+This lets you see the effect of a higher level before blocking with it. For example, to keep blocking with level 1 and log what level 3 would detect:
+
+```c
+# WAF paranoia level
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        set bereq.http.TCDN-WAF-Set-ParanoiaLevel = "#1";
+        set bereq.http.TCDN-WAF-Set-DetectionParanoiaLevel = "#3";
+    }
+}
+```
+
+Review the [WAF logs](../../guides/streaming-logs.md#consuming-waf-logs) and add the necessary [exceptions](configuration.md#including-exceptions) before raising `TCDN-WAF-Set-ParanoiaLevel`.
+
+## JSON body inspection
+
+By default, the WAF does not inspect the content of `application/json` request bodies. The `TCDN-WAF-Set-JsonBodyProcessor` header enables it, so that each field of the JSON is checked against the WAF rules like any other parameter. This header accepts two values:
+
+* `#On:` Inspects JSON bodies and blocks the requests considered dangerous.
+* `#DetectionOnly:` Inspects JSON bodies and logs the matches, but does not block.
+
+{% hint style="warning" %}
+With `#DetectionOnly`, requests with an `application/json` body are never blocked by the WAF, not even because of their URL or headers. Use it only temporarily, to detect false positives before switching to `#On`. Other requests are still blocked as usual.
+{% endhint %}
+
+We recommend starting with `#DetectionOnly`, reviewing the [WAF logs](../../guides/streaming-logs.md#consuming-waf-logs), adding the necessary [exceptions](configuration.md#including-exceptions) and then switching to `#On`:
+
+```c
+# JSON body inspection
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        # Change to "#On" once the false positives have been reviewed
+        set bereq.http.TCDN-WAF-Set-JsonBodyProcessor = "#DetectionOnly";
+    }
+}
+```
+
+You can also enable it only for part of the site, for example an API:
+
+```c
+# JSON body inspection for the API
+sub vcl_backend_fetch {
+    if (bereq.http.TCDN-Original-Request-Host == "www.mi-dominio.es") {
+        set bereq.http.TCDN-WAF-Enabled = "true";
+        if (bereq.http.TCDN-Original-Request-URL ~ "^/api/") {
+            set bereq.http.TCDN-WAF-Set-JsonBodyProcessor = "#On";
+        }
+    }
+}
+```
+
+Some considerations:
+
+* The header has no effect if the WAF is not enabled for the request or if `TCDN-WAF-Set-SecRuleEngine` is `#Off`. If `TCDN-WAF-Set-SecRuleEngine` is `#DetectionOnly`, nothing is blocked, even with `#On`.
+* With `#On`, JSON bodies with an excessive number of fields or nesting levels are blocked.
+* Other JSON types, such as `application/vnd.api+json`, are always inspected, regardless of this header.
 
 These are just small examples of very specific use cases. If you have any questions regarding how to integrate this functionality into your own domain, please don't hesitate to contact us at [help+cdn@transparentedge.eu](mailto:help+cdn@transparentedge.eu).
