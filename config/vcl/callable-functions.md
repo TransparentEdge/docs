@@ -48,7 +48,7 @@ sub vcl_recv {
 }
 ```
 
-Setting `tcdn-whitelisted-ip` to `true` marks the request as **unblockable and unchallengeable**. This also allows the request to bypass **Under Attack mode**.
+Setting `tcdn-whitelisted-ip` to `true` marks the request as **unblockable and unchallengeable**: it also skips WAF blocking, Bot Mitigation, Under Attack mode, CAPTCHA and JS Challenge. Combine it with a Network ACL to build an allow list of trusted IPs, see [Exempt trusted IPs from security features](../../getting-started/dashboard/provisioning/network-acls.md#exempt-trusted-ips-from-security-features).
 
 ### **Force Deny Request**
 

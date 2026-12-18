@@ -13,3 +13,5 @@ Those lists are updated daily.
 * UAM (Under Attack Mode)
 * Bot Mitigation
 * Anti-DDoS system
+
+To exempt your own trusted IP addresses, use a Network ACL as an allow list. See [Exempt trusted IPs from security features](../getting-started/dashboard/provisioning/network-acls.md#exempt-trusted-ips-from-security-features).

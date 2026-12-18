@@ -23,3 +23,7 @@ There are 2 ways of adding IPs to the list:
 * **Advanced mode**: Paste several IPs at the same time from your files or include the IPs separated by line breaks
 
 <figure><img src="../../.gitbook/assets/Captura de pantalla 2026-11-03 a las 13.14.38.png" alt=""><figcaption><p>Creating Network ACL</p></figcaption></figure>
+
+### Using the list
+
+In your VCL configuration, refer to the list as `acl_c<company_id>_<list_name>`. For example, the list `mylist` of the company with ID `4` is `acl_c4_mylist`. See [Network ACLs in Provisioning](../../getting-started/dashboard/provisioning/network-acls.md) for examples.
